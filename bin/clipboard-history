@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="${CLIPBOARD_HISTORY_APP_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/linux-clipboard-history}"
+export PYTHONPATH="$APP_DIR${PYTHONPATH:+:$PYTHONPATH}"
+# Keep the current directory off sys.path (Python 3.11+): the service and the
+# shortcut start in $HOME, where a stray json.py or gi.py must not be imported.
+# Child processes (the capture helpers) inherit this.
+export PYTHONSAFEPATH=1
+exec python3 -m linux_clipboard_history "$@"

@@ -1,0 +1,49 @@
+[Unit]
+Description=Clipboard History daemon
+Documentation=https://github.com/JanGerco/linux-clipboard
+PartOf=graphical-session.target
+After=graphical-session.target
+# Bound restarts so a hard failure cannot spin forever, but leave enough room
+# (about 2.5 minutes of retries) for the session to export WAYLAND_DISPLAY /
+# DISPLAY into the user manager after login.
+StartLimitIntervalSec=300
+StartLimitBurst=30
+
+[Service]
+Type=simple
+ExecStart=@LAUNCHER_EXEC@ --daemon
+Environment=@APP_DIR_ENV@
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONSAFEPATH=1
+SyslogIdentifier=clipboard-history
+
+# A missing display at login makes the daemon exit 1, which is retried. A clean
+# exit (an instance is already running, or --quit) is not restarted.
+Restart=on-failure
+RestartSec=5
+
+# The spool directory for the capture helpers; systemd creates it on every
+# start, so the sandbox below never refers to a missing path.
+RuntimeDirectory=linux-clipboard-history
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+
+# Sandboxing. This daemon reads the whole clipboard into a local database, so
+# it is worth confining. Directives here are chosen to leave GUI socket access
+# (under %t, the user runtime dir) and child process spawning intact.
+# PrivateTmp is deliberately not used: it would hide /tmp/.ydotool_socket and
+# the X11 sockets in /tmp/.X11-unix, breaking auto-paste.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@DATA_DIR@
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+
+[Install]
+WantedBy=graphical-session.target
